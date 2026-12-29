@@ -304,7 +304,7 @@ views.progress = () => {
   el("p", "Progress is saved only in this browser. Use the same phone or computer each day.", s, "hint");
 
   s = card("Auto-save to GitHub ☁️");
-  el("p", "Your repository is public: anyone can see the saved progress. Do not write private information.", s, "wrong");
+  el("p", "Saved in your private repository, english-progress. Use a key for that repository only.", s, "hint");
   const status = el("p", syncMessage || (load("token") ? "Auto-save is on." : "Auto-save is off."), s, "score");
   status.id = "sync-status";
   status.setAttribute("role", "status");
@@ -312,7 +312,7 @@ views.progress = () => {
   const box = el("input", "", share);
   box.type = "checkbox";
   box.checked = load("syncWriting") === "yes";
-  share.append(" Also save my writing (public), so Claude can correct it");
+  share.append(" Also save my writing, so Claude can correct it");
   box.onchange = () => { save("syncWriting", box.checked ? "yes" : ""); syncSoon(); };
   if (load("token")) {
     el("button", "Save now", s, "action").onclick = syncNow;
