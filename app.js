@@ -222,16 +222,6 @@ views.week = () => {
   writingBox(`week1:day${i + 1}`, lesson.write[1], s, done => { day(i).writing = done; done ? studied() : keep(); });
 };
 
-["grammar", "reading", "writing", "listening"].forEach(tab => {
-  views[tab] = () => LESSONS[tab].forEach(item => {
-    const s = card(item.title);
-    if (tab === "writing") { el("p", item.prompt, s); return writingBox("writing:" + item.title, item.words, s); }
-    if (tab === "listening") { playButtons(item.audio, s); quiz(item.questions, s); return transcript(item.audio, s); }
-    item.text.forEach(line => el("p", line, s));
-    quiz(item.questions, s);
-  });
-});
-
 // Word cards: a word you know comes back after 1, 3, 7, then 14 days.
 let deck = "This week";
 let lastWord = "";
@@ -321,6 +311,7 @@ function report() {
     const data = state.days[i] || {};
     lines.push(`Day ${i + 1} ${d.title}: ` + PARTS.map(p => `${p} ${data[p] ? (data[p] === true ? "done" : data[p]) : "-"}`).join(", "));
   });
+  lines.push("Practice stars: " + (Object.entries(state.practice || {}).map(p => p.join(" ")).join("; ") || "none yet"));
   lines.push("Mistakes: " + (Object.values(state.mistakes).map(m => `${m[0]} (${m[1]})`).join("; ") || "none saved"));
   WEEK.days.forEach((_, i) => { const text = load(`week1:day${i + 1}`); if (text) lines.push(`Writing day ${i + 1}: ${text}`); });
   return lines.join("\n");
