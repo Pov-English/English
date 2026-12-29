@@ -356,16 +356,31 @@ views.more = () => RESOURCES.forEach(([topic, links]) => {
   });
 });
 
+let lastTab = "";
 function show(tab) {
-  if (!Object.hasOwn(views, tab)) tab = "week";
+  if (!Object.hasOwn(views, tab)) tab = "home";
   if (canSpeak) speechSynthesis.cancel();
   app.replaceChildren();
   document.body.dataset.tab = tab;
-  tabs.forEach(button => button.setAttribute("aria-current", button.dataset.tab === tab));
+  // The four skills share the "Practice" button; "Learn more" belongs to Home.
+  const skills = ["grammar", "reading", "writing", "listening"];
+  const menu = skills.includes(tab) ? "grammar" : tab === "more" ? "home" : tab;
+  tabs.forEach(button => button.setAttribute("aria-current", button.dataset.tab === menu));
+  if (skills.includes(tab)) {
+    const bar = el("div", "", app, "switch");
+    skills.forEach(name => { el("button", name, bar, name === tab ? "chip on" : "chip").onclick = () => { location.hash = name; }; });
+  }
   views[tab]();
+  if (tab !== lastTab) window.scrollTo(0, 0);
+  lastTab = tab;
 }
 
 tabs.forEach(button => button.onclick = () => { location.hash = button.dataset.tab; });
 window.addEventListener("hashchange", () => show(location.hash.slice(1)));
-header();
-show(location.hash.slice(1));
+// Called after every script has loaded.
+function start() {
+  document.getElementById("quote").onclick = () => { quoteNumber++; showQuote(); };
+  showQuote();
+  header();
+  show(location.hash.slice(1));
+}

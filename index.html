@@ -4,37 +4,42 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#6d4aff">
 <title>My English Practice</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&family=Noto+Sans+Khmer:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header>
-  <span class="badge">✨ Level A2–B1</span>
+  <button id="quote" class="badge" type="button"></button>
   <h1>My English Practice</h1>
-  <p>A little every day makes you better. You can do it!</p>
   <div class="progress">
     <div class="bar"><span id="fill"></span></div>
     <small id="progress-text" role="status"></small>
   </div>
 </header>
 <nav>
-  <button data-tab="week"><span aria-hidden="true">📅</span>This week</button>
-  <button data-tab="words"><span aria-hidden="true">🃏</span>Vocabulary</button>
+  <button data-tab="home"><span aria-hidden="true">🏠</span>Home</button>
+  <button data-tab="week"><span aria-hidden="true">📅</span>Lessons</button>
+  <button data-tab="words"><span aria-hidden="true">🃏</span>Words</button>
+  <button data-tab="grammar"><span aria-hidden="true">🏋️</span>Practice</button>
   <button data-tab="progress"><span aria-hidden="true">📈</span>Progress</button>
-  <button data-tab="more"><span aria-hidden="true">🔗</span>Learn more</button>
-  <button data-tab="grammar"><span aria-hidden="true">📘</span>Grammar</button>
-  <button data-tab="reading"><span aria-hidden="true">📖</span>Reading</button>
-  <button data-tab="writing"><span aria-hidden="true">✍️</span>Writing</button>
-  <button data-tab="listening"><span aria-hidden="true">🎧</span>Listening</button>
 </nav>
 <main id="app"></main>
 <noscript><p>Please turn on JavaScript to use this website.</p></noscript>
-<script src="lessons.js?v=5"></script>
-<script src="week.js?v=5"></script>
-<script src="vocab.js?v=5"></script>
-<script src="sync.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="lessons.js?v=6"></script>
+<script src="week.js?v=6"></script>
+<script src="vocab.js?v=6"></script>
+<script src="sync.js?v=6"></script>
+<script src="app.js?v=6"></script>
+<script src="home.js?v=6"></script>
+<script>
+  start();
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+</script>
 </body>
 </html>
