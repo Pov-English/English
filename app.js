@@ -1,6 +1,7 @@
 const app = document.getElementById("app");
 const tabs = document.querySelectorAll("nav button");
 const canSpeak = "speechSynthesis" in window;
+const PARTS = ["grammar", "reading", "listening", "speaking", "writing"];
 
 // Makes an element. Text is always inserted as plain text.
 function el(tag, text, parent, className) {
@@ -15,18 +16,40 @@ function el(tag, text, parent, className) {
 function load(key) { try { return localStorage.getItem(key) || ""; } catch { return ""; } }
 function save(key, value) { try { localStorage.setItem(key, value); return true; } catch { return false; } }
 
-// Progress counts the quizzes where every answer was correct.
-const quizTotal = Object.values(LESSONS).flat().filter(item => item.questions).length;
-let done = [];
-try { done = JSON.parse(load("done")) || []; } catch {}
+let state = {};
+try { state = JSON.parse(load("state")) || {}; } catch {}
+state = { days: {}, mistakes: {}, words: {}, dates: [], ...state };
 
-function progress() {
-  document.getElementById("fill").style.width = (100 * done.length / quizTotal) + "%";
-  document.getElementById("progress-text").textContent = `⭐ ${done.length} of ${quizTotal} quizzes completed`;
+const today = (offset = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+};
+function keep() { save("state", JSON.stringify(state)); header(); }
+function studied() { if (!state.dates.includes(today())) state.dates.push(today()); keep(); }
+function day(i) { return state.days[i] || (state.days[i] = {}); }
+const partsDone = i => PARTS.filter(p => (state.days[i] || {})[p]).length;
+const nextDay = () => { const i = WEEK.days.findIndex((_, n) => partsDone(n) < PARTS.length); return i < 0 ? WEEK.days.length - 1 : i; };
+function streak() {
+  let n = 0, offset = state.dates.includes(today()) ? 0 : -1;
+  while (state.dates.includes(today(offset - n))) n++;
+  return n;
+}
+function header() {
+  const done = WEEK.days.reduce((sum, _, i) => sum + partsDone(i), 0);
+  const total = WEEK.days.length * PARTS.length;
+  document.getElementById("fill").style.width = (100 * done / total) + "%";
+  document.getElementById("progress-text").textContent = `🔥 ${streak()} day streak · ${done} of ${total} tasks this week`;
 }
 
-function quiz(questions, parent) {
+const shuffle = list => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+// Turns ["question", correct, wrong, wrong] into a question with mixed answers.
+const mix = ([q, correct, ...wrong]) => { const options = shuffle([correct, ...wrong]); return { q, options, answer: options.indexOf(correct) }; };
+
+let groups = 0;
+function quiz(questions, parent, onScore) {
   const form = el("form", "", parent);
+  const group = ++groups;
   questions.forEach((item, i) => {
     const set = el("fieldset", "", form);
     el("legend", `${i + 1}. ${item.q}`, set);
@@ -34,7 +57,7 @@ function quiz(questions, parent) {
       const label = el("label", "", set);
       const input = el("input", "", label);
       input.type = "radio";
-      input.name = "q" + i;
+      input.name = `g${group}q${i}`;
       input.value = j;
       label.append(" " + option);
     });
@@ -46,83 +69,203 @@ function quiz(questions, parent) {
 
   form.addEventListener("submit", event => {
     event.preventDefault();
+    const sets = form.querySelectorAll("fieldset");
+    if (form.querySelectorAll("input:checked").length < questions.length) {
+      score.textContent = "Please answer every question first.";
+      return;
+    }
     let right = 0;
-    form.querySelectorAll("fieldset").forEach((set, i) => {
+    sets.forEach((set, i) => {
       const item = questions[i];
-      const picked = set.querySelector("input:checked");
-      const ok = picked && Number(picked.value) === item.answer;
-      if (ok) right++;
+      const ok = Number(set.querySelector("input:checked").value) === item.answer;
+      const answer = item.options[item.answer];
+      if (ok) { right++; delete state.mistakes[item.q]; }
+      else state.mistakes[item.q] = [item.q, answer, ...item.options.filter(o => o !== answer)];
       const feedback = set.querySelector(".feedback");
-      feedback.textContent = ok ? "✓ Correct" : `✗ Answer: ${item.options[item.answer]}`;
+      feedback.textContent = ok ? "✓ Correct" : `✗ Answer: ${answer}`;
       feedback.className = "feedback " + (ok ? "right" : "wrong");
     });
-    const all = right === questions.length;
-    score.textContent = `Score: ${right} / ${questions.length} ${all ? "🎉 Excellent!" : "💪 Try again!"}`;
-    const id = questions[0].q;
-    if (all && !done.includes(id)) {
-      done.push(id);
-      save("done", JSON.stringify(done));
-      progress();
-    }
+    score.textContent = `Score: ${right} / ${questions.length} ${right === questions.length ? "🎉 Excellent!" : "💪 Saved for review."}`;
+    if (onScore) onScore(right, questions.length);
+    studied();
   });
 }
 
-function writing(item, card) {
-  el("p", item.prompt, card);
-  const box = el("textarea", "", card);
-  box.rows = 6;
-  box.setAttribute("aria-label", item.title);
-  const key = "writing:" + item.title;
+function writingBox(key, words, parent, onDone) {
+  const box = el("textarea", "", parent);
+  box.rows = 7;
+  box.setAttribute("aria-label", "Your writing");
   box.value = load(key);
-  const info = el("p", "", card, "hint");
-  const update = () => {
+  const info = el("p", "", parent, "hint");
+  const update = typed => {
     const count = box.value.trim().split(/\s+/).filter(Boolean).length;
     const kept = save(key, box.value) ? "Saved on this device." : "Not saved. Copy your text before you leave.";
-    info.textContent = `${count} / ${item.words} words. ${kept}`;
+    info.textContent = `${count} / ${words} words. ${kept}`;
+    if (typed && onDone) onDone(count >= words);
   };
-  box.addEventListener("input", update);
-  update();
-  el("p", "Check: capital letters, full stops, and the right verb tense.", card, "hint");
+  box.addEventListener("input", () => update(true));
+  update(false);
 }
 
-function speak(text, rate) {
+function speak(text, rate = 0.95) {
   speechSynthesis.cancel();
   const voice = new SpeechSynthesisUtterance(text);
   voice.lang = "en-US";
   voice.rate = rate;
   speechSynthesis.speak(voice);
 }
-
-function listening(item, card) {
-  if (canSpeak) {
-    el("button", "▶ Play", card, "action").onclick = () => speak(item.audio, 0.95);
-    el("button", "🐢 Play slowly", card, "action").onclick = () => speak(item.audio, 0.7);
-  } else {
-    el("p", "Your browser cannot play audio. Try another browser.", card, "wrong");
-  }
-  quiz(item.questions, card);
-  const details = el("details", "", card);
+function playButtons(text, parent) {
+  if (!canSpeak) return el("p", "Your browser cannot play audio. Try another browser.", parent, "wrong");
+  el("button", "▶ Play", parent, "action").onclick = () => speak(text);
+  el("button", "🐢 Slowly", parent, "action").onclick = () => speak(text, 0.7);
+}
+function transcript(text, parent) {
+  const details = el("details", "", parent);
   el("summary", "Show the text (after you answer)", details);
-  el("p", item.audio, details);
+  el("p", text, details);
+}
+const card = title => { const s = el("section", "", app); el("h2", title, s); return s; };
+
+const views = {};
+let selected = null;
+
+views.week = () => {
+  const i = selected === null ? nextDay() : selected;
+  const lesson = WEEK.days[i];
+  const top = card(`${WEEK.name}: choose a day`);
+  WEEK.days.forEach((d, n) => {
+    const b = el("button", `${partsDone(n) === PARTS.length ? "✅" : "Day " + (n + 1)} · ${d.date}`, top, n === i ? "chip on" : "chip");
+    b.onclick = () => { selected = n; show("week"); };
+  });
+  el("p", `Day ${i + 1}: ${lesson.title}. About 40 minutes. Do the parts in order.`, top);
+
+  const score = part => (right, total) => { day(i)[part] = `${right}/${total}`; };
+
+  let s = card("1. New words 🧠");
+  const list = el("dl", "", s);
+  lesson.words.forEach(([word, meaning]) => {
+    const dt = el("dt", word, list);
+    if (canSpeak) { const b = el("button", "🔊", dt, "mini"); b.setAttribute("aria-label", "Hear " + word); b.onclick = () => speak(word, 0.85); }
+    el("dd", meaning, list);
+  });
+
+  s = card("2. Grammar 📘");
+  lesson.grammar.forEach(line => el("p", line, s));
+  quiz(lesson.gq.map(mix), s, score("grammar"));
+
+  s = card("3. Reading 📖");
+  el("p", lesson.reading, s);
+  quiz(lesson.rq.map(mix), s, score("reading"));
+
+  s = card("4. Listening 🎧");
+  el("p", "Listen two times before you read the questions.", s);
+  playButtons(lesson.listening, s);
+  quiz(lesson.lq.map(mix), s, score("listening"));
+  transcript(lesson.listening, s);
+
+  s = card("5. Speaking 🗣️");
+  el("p", "Listen, then say each sentence out loud 5 times. Copy the speed and the sound. Record yourself and compare.", s);
+  lesson.say.forEach(line => { el("p", line, s, "say"); playButtons(line, s); });
+  const label = el("label", "", s);
+  const tick = el("input", "", label);
+  tick.type = "checkbox";
+  tick.checked = Boolean(day(i).speaking);
+  label.append(" I said every sentence out loud");
+  tick.onchange = () => { day(i).speaking = tick.checked; tick.checked ? studied() : keep(); };
+
+  s = card("6. Writing ✍️");
+  el("p", lesson.write[0], s);
+  writingBox(`week1:day${i + 1}`, lesson.write[1], s, done => { day(i).writing = done; done ? studied() : keep(); });
+};
+
+["grammar", "reading", "writing", "listening"].forEach(tab => {
+  views[tab] = () => LESSONS[tab].forEach(item => {
+    const s = card(item.title);
+    if (tab === "writing") { el("p", item.prompt, s); return writingBox("writing:" + item.title, item.words, s); }
+    if (tab === "listening") { playButtons(item.audio, s); quiz(item.questions, s); return transcript(item.audio, s); }
+    item.text.forEach(line => el("p", line, s));
+    quiz(item.questions, s);
+  });
+});
+
+// Word cards: a word you know comes back after 1, 3, 7, then 14 days.
+views.words = () => {
+  const gaps = [0, 1, 3, 7, 14];
+  const all = WEEK.days.slice(0, nextDay() + 1).flatMap(d => d.words);
+  const due = all.filter(([w]) => !state.words[w] || state.words[w].due <= today());
+  const s = card("Word cards 🃏");
+  if (!due.length) return el("p", "All done for today. Come back tomorrow. 🎉", s);
+  const [word, meaning] = due[Math.floor(Math.random() * due.length)];
+  el("p", `${due.length} cards to review. Say the meaning, then check.`, s, "hint");
+  el("p", word, s, "bigword");
+  if (canSpeak) el("button", "🔊 Hear it", s, "action").onclick = () => speak(word, 0.85);
+  const details = el("details", "", s);
+  el("summary", "Show the meaning", details);
+  el("p", meaning, details);
+  const answer = known => {
+    const box = known ? Math.min(((state.words[word] || {}).box || 0) + 1, 4) : 0;
+    state.words[word] = { box, due: today(gaps[box]) };
+    studied(); show("words");
+  };
+  el("button", "✅ I knew it", s, "action").onclick = () => answer(true);
+  el("button", "🔁 Not yet", s, "action").onclick = () => answer(false);
+};
+
+function report() {
+  const lines = [`My English report (${today()})`, `Streak: ${streak()} days`];
+  WEEK.days.forEach((d, i) => {
+    const data = state.days[i] || {};
+    lines.push(`Day ${i + 1} ${d.title}: ` + PARTS.map(p => `${p} ${data[p] ? (data[p] === true ? "done" : data[p]) : "-"}`).join(", "));
+  });
+  lines.push("Mistakes: " + (Object.values(state.mistakes).map(m => `${m[0]} (${m[1]})`).join("; ") || "none saved"));
+  WEEK.days.forEach((_, i) => { const text = load(`week1:day${i + 1}`); if (text) lines.push(`Writing day ${i + 1}: ${text}`); });
+  return lines.join("\n");
 }
 
+views.progress = () => {
+  let s = card("My progress 📈");
+  el("p", `Next lesson: Day ${nextDay() + 1}, ${WEEK.days[nextDay()].title}.`, s);
+  WEEK.days.forEach((d, i) => {
+    el("p", `${partsDone(i) === PARTS.length ? "✅" : "⬜"} Day ${i + 1}: ${d.title} (${partsDone(i)}/${PARTS.length})`, s);
+  });
+  el("p", "Progress is saved only in this browser. Use the same phone or computer each day.", s, "hint");
+
+  s = card("Get my next lessons 🚀");
+  el("p", "Copy your report and paste it into your chat with Claude. Claude can correct your writing and make next week's lessons from your mistakes.", s);
+  const output = el("textarea", "", s);
+  output.rows = 8; output.readOnly = true; output.value = report();
+  output.setAttribute("aria-label", "Your report");
+  const copy = el("button", "📋 Copy my report", s, "action");
+  copy.onclick = () => navigator.clipboard.writeText(output.value)
+    .then(() => copy.textContent = "✅ Copied!")
+    .catch(() => { output.select(); copy.textContent = "Text selected. Copy it now."; });
+
+  s = card("Review my mistakes 🔁");
+  const wrong = Object.values(state.mistakes).slice(0, 8);
+  if (!wrong.length) el("p", "No mistakes to review now.", s);
+  else quiz(wrong.map(mix), s);
+};
+
+views.more = () => RESOURCES.forEach(([topic, links]) => {
+  const s = card(topic);
+  links.forEach(([name, url, note]) => {
+    const p = el("p", "", s);
+    const a = el("a", name, p);
+    a.href = url; a.target = "_blank"; a.rel = "noopener";
+    p.append(" · " + note);
+  });
+});
+
 function show(tab) {
-  if (!Object.hasOwn(LESSONS, tab)) tab = "grammar";
+  if (!Object.hasOwn(views, tab)) tab = "week";
   if (canSpeak) speechSynthesis.cancel();
   app.replaceChildren();
   document.body.dataset.tab = tab;
   tabs.forEach(button => button.setAttribute("aria-current", button.dataset.tab === tab));
-  LESSONS[tab].forEach(item => {
-    const card = el("section", "", app);
-    el("h2", item.title, card);
-    if (tab === "writing") return writing(item, card);
-    if (tab === "listening") return listening(item, card);
-    item.text.forEach(line => el("p", line, card));
-    quiz(item.questions, card);
-  });
+  views[tab]();
 }
 
 tabs.forEach(button => button.onclick = () => { location.hash = button.dataset.tab; });
 window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+header();
 show(location.hash.slice(1));
-progress();

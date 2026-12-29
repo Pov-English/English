@@ -1,6 +1,7 @@
 :root {
-  --bg: #f5f3ff; --card: #fff; --ink: #1f1b3a; --soft: #645f85; --line: #e6e2f7;
-  --accent: #6d4aff; --accent2: #b44cf0; --good: #137a43; --bad: #c0262d;
+  color-scheme: dark;
+  --bg: #12101f; --card: #1d1a30; --ink: #f0eeff; --soft: #b0abd0; --line: #38335a;
+  --accent: #6d4aff; --accent2: #a63ddb; --good: #5fd693; --bad: #ff8a8f;
 }
 body[data-tab="reading"] { --accent: #00796b; --accent2: #0277bd; }
 body[data-tab="writing"] { --accent: #c2410c; --accent2: #c81e5b; }
@@ -21,7 +22,7 @@ header p { margin: 0; }
 .bar { height: 10px; border-radius: 99px; background: #ffffff40; overflow: hidden; }
 .bar span { display: block; height: 100%; width: 0; background: #ffe066; border-radius: inherit; transition: width .6s; }
 nav {
-  position: sticky; top: 8px; z-index: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
   max-width: 648px; margin: -30px auto 0; width: calc(100% - 24px); padding: 8px;
   background: var(--card); border-radius: 20px; box-shadow: 0 10px 30px #2a1a6b26;
 }
@@ -56,8 +57,12 @@ summary { cursor: pointer; font-weight: 600; }
 :focus-visible { outline: 3px solid #f5b700; outline-offset: 2px; }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 @keyframes float { 50% { transform: translateY(18px); } }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #12101f; --card: #1d1a30; --ink: #f0eeff; --soft: #b0abd0; --line: #38335a; --good: #5fd693; --bad: #ff8a8f; }
-  nav button[aria-current="true"] { color: #fff; }
-}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+a { color: #b9a8ff; font-weight: 600; }
+.chip { margin: 0 6px 8px 0; padding: 6px 12px; font-size: .85rem; color: var(--ink); background: var(--line); }
+.chip.on { color: #fff; background: linear-gradient(120deg, var(--accent), var(--accent2)); }
+.mini { margin-left: 8px; background: var(--line); padding: 2px 8px; }
+dt { font-weight: 600; margin-top: 10px; }
+dd { margin: 0; color: var(--soft); }
+.say { font-weight: 600; margin-bottom: 6px; }
+.bigword { font-size: 2rem; font-weight: 800; text-align: center; }

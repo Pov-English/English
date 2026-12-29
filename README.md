@@ -14,3 +14,6 @@ Edit `lessons.js`. Copy a lesson, then change the words.
 ## Good to know
 - Your writing is saved only in your own browser. Nobody else can see it.
 - The listening audio uses your device's built-in voice.
+
+## This week
+`week.js` has 7 days of lessons and the study links. Progress is saved in your browser only. Use **Progress → Copy my report** to get your next lessons.
