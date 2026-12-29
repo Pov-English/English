@@ -147,6 +147,7 @@ views.week = () => {
     const dt = el("dt", word, list);
     if (canSpeak) { const b = el("button", "🔊", dt, "mini"); b.setAttribute("aria-label", "Hear " + word); b.onclick = () => speak(word, 0.85); }
     el("dd", meaning, list);
+    el("dd", weekKhmer[word].km, list, "khmer").lang = "km";
   });
 
   s = card("2. Grammar 📘");
@@ -189,26 +190,80 @@ views.week = () => {
 });
 
 // Word cards: a word you know comes back after 1, 3, 7, then 14 days.
+let deck = "This week";
+function deckWords(name) {
+  if (name !== "This week") return rows(TOPICS[name]).map(([word, km, meaning, ex]) => ({ word, km, meaning, ex }));
+  return WEEK.days.slice(0, nextDay() + 1).flatMap(d => d.words)
+    .map(([word, meaning]) => ({ word, meaning, ...weekKhmer[word] }));
+}
+function khmer(text, parent, className = "khmer") { el("p", text, parent, className).lang = "km"; }
+
 views.words = () => {
   const gaps = [0, 1, 3, 7, 14];
-  const all = WEEK.days.slice(0, nextDay() + 1).flatMap(d => d.words);
-  const due = all.filter(([w]) => !state.words[w] || state.words[w].due <= today());
-  const s = card("Word cards 🃏");
-  if (!due.length) return el("p", "All done for today. Come back tomorrow. 🎉", s);
-  const [word, meaning] = due[Math.floor(Math.random() * due.length)];
-  el("p", `${due.length} cards to review. Say the meaning, then check.`, s, "hint");
-  el("p", word, s, "bigword");
-  if (canSpeak) el("button", "🔊 Hear it", s, "action").onclick = () => speak(word, 0.85);
-  const details = el("details", "", s);
-  el("summary", "Show the meaning", details);
-  el("p", meaning, details);
-  const answer = known => {
-    const box = known ? Math.min(((state.words[word] || {}).box || 0) + 1, 4) : 0;
-    state.words[word] = { box, due: today(gaps[box]) };
-    studied(); show("words");
+  const all = deckWords(deck);
+  const due = all.filter(({ word }) => !state.words[word] || state.words[word].due <= today());
+  const s = card("Flash cards 🃏");
+  ["This week", ...Object.keys(TOPICS)].forEach(name => {
+    el("button", name, s, name === deck ? "chip on" : "chip").onclick = () => { deck = name; show("words"); };
+  });
+  const learned = all.filter(({ word }) => (state.words[word] || {}).box > 0).length;
+  el("p", `You know ${learned} of ${all.length} words here. ${due.length} to review today.`, s, "hint");
+
+  if (!due.length) el("p", "All done for this group today. Choose another group. 🎉", s);
+  else {
+    const item = due[Math.floor(Math.random() * due.length)];
+    const flash = el("button", "", s, "flash");
+    const front = () => {
+      flash.replaceChildren();
+      el("span", item.word, flash, "bigword");
+      el("span", "Tap to see Khmer", flash, "hint");
+    };
+    const back = () => {
+      flash.replaceChildren();
+      const km = el("span", item.km, flash, "bigword");
+      km.lang = "km";
+      el("span", `${item.word}: ${item.meaning}`, flash);
+      el("span", item.ex, flash, "say");
+    };
+    let turned = false;
+    front();
+    flash.onclick = () => { turned = !turned; turned ? back() : front(); };
+    if (canSpeak) {
+      el("button", "🔊 Word", s, "action").onclick = () => speak(item.word, 0.85);
+      el("button", "🔊 Sentence", s, "action").onclick = () => speak(item.ex, 0.85);
+    }
+    const answer = known => {
+      const box = known ? Math.min(((state.words[item.word] || {}).box || 0) + 1, 4) : 0;
+      state.words[item.word] = { box, due: today(gaps[box]) };
+      studied(); show("words");
+    };
+    el("p", "Did you know it?", s);
+    el("button", "✅ Yes", s, "action").onclick = () => answer(true);
+    el("button", "🔁 Not yet", s, "action").onclick = () => answer(false);
+  }
+
+  const listCard = card("Word list 📚");
+  const search = el("input", "", listCard, "key");
+  search.type = "search";
+  search.placeholder = "Search in English or Khmer";
+  search.setAttribute("aria-label", "Search all words");
+  const list = el("div", "", listCard);
+  const fill = () => {
+    const q = search.value.trim().toLowerCase();
+    const found = q
+      ? ["This week", ...Object.keys(TOPICS)].flatMap(deckWords).filter(w => w.word.toLowerCase().includes(q) || w.km.includes(q))
+      : all;
+    list.replaceChildren();
+    found.forEach(item => {
+      const row = el("div", "", list, "row");
+      el("strong", item.word, row);
+      khmer(item.km, row);
+      el("p", item.ex, row, "hint");
+    });
+    if (!found.length) el("p", "No word found.", list);
   };
-  el("button", "✅ I knew it", s, "action").onclick = () => answer(true);
-  el("button", "🔁 Not yet", s, "action").onclick = () => answer(false);
+  search.oninput = fill;
+  fill();
 };
 
 function report() {

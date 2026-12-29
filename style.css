@@ -7,7 +7,7 @@ body[data-tab="reading"] { --accent: #00796b; --accent2: #0277bd; }
 body[data-tab="writing"] { --accent: #c2410c; --accent2: #c81e5b; }
 body[data-tab="listening"] { --accent: #c026a3; --accent2: #7c3aed; }
 * { box-sizing: border-box; }
-body { margin: 0; font: 16px/1.65 Poppins, system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+body { margin: 0; font: 16px/1.65 Poppins, "Noto Sans Khmer", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
 header {
   position: relative; overflow: hidden; color: #fff; text-align: center; padding: 40px 16px 56px;
   background: linear-gradient(120deg, var(--accent), var(--accent2));
@@ -67,3 +67,8 @@ dd { margin: 0; color: var(--soft); }
 .say { font-weight: 600; margin-bottom: 6px; }
 .bigword { font-size: 2rem; font-weight: 800; text-align: center; }
 .key { width: 100%; font: inherit; color: inherit; background: transparent; padding: 12px; margin-bottom: 10px; border: 2px solid var(--line); border-radius: 14px; }
+.flash { display: flex; flex-direction: column; justify-content: center; gap: 10px; width: 100%; min-height: 200px; margin: 0 0 14px; padding: 20px; color: inherit; background: color-mix(in srgb, var(--accent) 16%, transparent); border: 2px solid var(--accent); }
+.flash .bigword { line-height: 1.8; }
+.khmer { margin: 0; line-height: 1.9; color: #ffe066; }
+.row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.row p { margin: 0; }
