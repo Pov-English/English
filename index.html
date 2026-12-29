@@ -4,19 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My English Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
+  <span class="badge">✨ Level A2–B1</span>
   <h1>My English Practice</h1>
-  <p>Level A2–B1. Practise a little every day.</p>
-  <nav>
-    <button data-tab="grammar">Grammar</button>
-    <button data-tab="reading">Reading</button>
-    <button data-tab="writing">Writing</button>
-    <button data-tab="listening">Listening</button>
-  </nav>
+  <p>A little every day makes you better. You can do it!</p>
+  <div class="progress">
+    <div class="bar"><span id="fill"></span></div>
+    <small id="progress-text" role="status"></small>
+  </div>
 </header>
+<nav>
+    <button data-tab="grammar"><span aria-hidden="true">📘</span>Grammar</button>
+    <button data-tab="reading"><span aria-hidden="true">📖</span>Reading</button>
+    <button data-tab="writing"><span aria-hidden="true">✍️</span>Writing</button>
+    <button data-tab="listening"><span aria-hidden="true">🎧</span>Listening</button>
+  </nav>
 <main id="app"></main>
 <noscript><p>Please turn on JavaScript to use this website.</p></noscript>
 <script src="lessons.js"></script>

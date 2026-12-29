@@ -15,6 +15,16 @@ function el(tag, text, parent, className) {
 function load(key) { try { return localStorage.getItem(key) || ""; } catch { return ""; } }
 function save(key, value) { try { localStorage.setItem(key, value); return true; } catch { return false; } }
 
+// Progress counts the quizzes where every answer was correct.
+const quizTotal = Object.values(LESSONS).flat().filter(item => item.questions).length;
+let done = [];
+try { done = JSON.parse(load("done")) || []; } catch {}
+
+function progress() {
+  document.getElementById("fill").style.width = (100 * done.length / quizTotal) + "%";
+  document.getElementById("progress-text").textContent = `⭐ ${done.length} of ${quizTotal} quizzes completed`;
+}
+
 function quiz(questions, parent) {
   const form = el("form", "", parent);
   questions.forEach((item, i) => {
@@ -46,7 +56,14 @@ function quiz(questions, parent) {
       feedback.textContent = ok ? "✓ Correct" : `✗ Answer: ${item.options[item.answer]}`;
       feedback.className = "feedback " + (ok ? "right" : "wrong");
     });
-    score.textContent = `Score: ${right} / ${questions.length}`;
+    const all = right === questions.length;
+    score.textContent = `Score: ${right} / ${questions.length} ${all ? "🎉 Excellent!" : "💪 Try again!"}`;
+    const id = questions[0].q;
+    if (all && !done.includes(id)) {
+      done.push(id);
+      save("done", JSON.stringify(done));
+      progress();
+    }
   });
 }
 
@@ -93,6 +110,7 @@ function show(tab) {
   if (!Object.hasOwn(LESSONS, tab)) tab = "grammar";
   if (canSpeak) speechSynthesis.cancel();
   app.replaceChildren();
+  document.body.dataset.tab = tab;
   tabs.forEach(button => button.setAttribute("aria-current", button.dataset.tab === tab));
   LESSONS[tab].forEach(item => {
     const card = el("section", "", app);
@@ -107,3 +125,4 @@ function show(tab) {
 tabs.forEach(button => button.onclick = () => { location.hash = button.dataset.tab; });
 window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 show(location.hash.slice(1));
+progress();
