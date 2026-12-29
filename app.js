@@ -25,7 +25,7 @@ const today = (offset = 0) => {
   d.setDate(d.getDate() + offset);
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
 };
-function keep() { save("state", JSON.stringify(state)); header(); }
+function keep() { save("state", JSON.stringify(state)); header(); syncSoon(); }
 function studied() { if (!state.dates.includes(today())) state.dates.push(today()); keep(); }
 function day(i) { return state.days[i] || (state.days[i] = {}); }
 const partsDone = i => PARTS.filter(p => (state.days[i] || {})[p]).length;
@@ -229,6 +229,33 @@ views.progress = () => {
     el("p", `${partsDone(i) === PARTS.length ? "✅" : "⬜"} Day ${i + 1}: ${d.title} (${partsDone(i)}/${PARTS.length})`, s);
   });
   el("p", "Progress is saved only in this browser. Use the same phone or computer each day.", s, "hint");
+
+  s = card("Auto-save to GitHub ☁️");
+  el("p", "Your repository is public: anyone can see the saved progress. Do not write private information.", s, "wrong");
+  const status = el("p", syncMessage || (load("token") ? "Auto-save is on." : "Auto-save is off."), s, "score");
+  status.id = "sync-status";
+  status.setAttribute("role", "status");
+  const share = el("label", "", s);
+  const box = el("input", "", share);
+  box.type = "checkbox";
+  box.checked = load("syncWriting") === "yes";
+  share.append(" Also save my writing (public), so Claude can correct it");
+  box.onchange = () => { save("syncWriting", box.checked ? "yes" : ""); syncSoon(); };
+  if (load("token")) {
+    el("button", "Save now", s, "action").onclick = syncNow;
+    el("button", "Turn off", s, "action").onclick = () => { save("token", ""); clearTimeout(syncTimer); syncMessage = ""; show("progress"); };
+  } else {
+    const key = el("input", "", s, "key");
+    key.type = "password";
+    key.placeholder = "Paste your GitHub key here";
+    key.setAttribute("aria-label", "GitHub key");
+    el("button", "Turn on auto-save", s, "action").onclick = () => {
+      if (!key.value.trim()) return;
+      if (!save("token", key.value.trim())) return syncStatus("⚠️ This browser cannot keep the key.");
+      show("progress");
+      syncNow();
+    };
+  }
 
   s = card("Get my next lessons 🚀");
   el("p", "Copy your report and paste it into your chat with Claude. Claude can correct your writing and make next week's lessons from your mistakes.", s);

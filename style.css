@@ -66,3 +66,4 @@ dt { font-weight: 600; margin-top: 10px; }
 dd { margin: 0; color: var(--soft); }
 .say { font-weight: 600; margin-bottom: 6px; }
 .bigword { font-size: 2rem; font-weight: 800; text-align: center; }
+.key { width: 100%; font: inherit; color: inherit; background: transparent; padding: 12px; margin-bottom: 10px; border: 2px solid var(--line); border-radius: 14px; }
