@@ -139,6 +139,31 @@ function transcript(text, parent) {
 }
 const card = title => { const s = el("section", "", app); el("h2", title, s); return s; };
 
+function lessonExtras(detail, parent) {
+  khmer(detail.km, parent, "khmer note");
+  el("div", "", parent, "diagram").innerHTML = diagramSVG(detail.diagram);
+  el("h3", "Forms", parent);
+  const table = el("table", "", el("div", "", parent, "scroll"));
+  detail.table.forEach((cells, r) => {
+    const row = el("tr", "", table);
+    cells.forEach(cell => el(r ? "td" : "th", cell, row));
+  });
+  el("h3", "Examples", parent);
+  detail.examples.forEach(([en, km]) => {
+    const box = el("div", "", parent, "example");
+    el("strong", en, box);
+    if (canSpeak) { const b = el("button", "🔊", box, "mini"); b.setAttribute("aria-label", "Hear: " + en); b.onclick = () => speak(en, 0.85); }
+    khmer(km, box);
+  });
+  el("h3", "Common mistakes", parent);
+  detail.mistakes.forEach(([wrong, right]) => {
+    const box = el("div", "", parent, "example");
+    el("p", "❌ " + wrong, box, "wrong");
+    el("p", "✅ " + right, box, "right");
+  });
+  el("h3", "Now you try", parent);
+}
+
 const views = {};
 let selected = null;
 
@@ -150,14 +175,17 @@ views.week = () => {
     const b = el("button", `${partsDone(n) === PARTS.length ? "✅" : "Day " + (n + 1)} · ${d.date}`, top, n === i ? "chip on" : "chip");
     b.onclick = () => { selected = n; show("week"); };
   });
-  el("p", `Day ${i + 1}: ${lesson.title}. About 40 minutes. Do the parts in order.`, top);
+  const banner = el("div", "", top, "banner");
+  el("div", DETAIL[i].scene, banner, "scene").setAttribute("aria-hidden", "true");
+  el("strong", `Day ${i + 1}: ${lesson.title}`, banner);
+  el("p", "About 40 minutes. Do the parts in order.", top);
 
   const score = part => (right, total) => { day(i)[part] = `${right}/${total}`; };
 
   let s = card("1. New words 🧠");
   const list = el("dl", "", s);
   lesson.words.forEach(([word, meaning]) => {
-    const dt = el("dt", word, list);
+    const dt = el("dt", `${PICTURES[word]} ${word}`, list);
     if (canSpeak) { const b = el("button", "🔊", dt, "mini"); b.setAttribute("aria-label", "Hear " + word); b.onclick = () => speak(word, 0.85); }
     el("dd", meaning, list);
     el("dd", weekKhmer[word].km, list, "khmer").lang = "km";
@@ -165,9 +193,11 @@ views.week = () => {
 
   s = card("2. Grammar 📘");
   lesson.grammar.forEach(line => el("p", line, s));
+  lessonExtras(DETAIL[i], s);
   quiz(lesson.gq.map(mix), s, score("grammar"));
 
   s = card("3. Reading 📖");
+  el("div", DETAIL[i].scene, s, "scene").setAttribute("aria-hidden", "true");
   el("p", lesson.reading, s);
   quiz(lesson.rq.map(mix), s, score("reading"));
 
@@ -232,6 +262,7 @@ views.words = () => {
     const flash = el("button", "", s, "flash");
     const front = () => {
       flash.replaceChildren();
+      if (PICTURES[item.word]) el("span", PICTURES[item.word], flash, "picture");
       el("span", item.word, flash, "bigword");
       el("span", "Tap to see Khmer", flash, "hint");
     };
