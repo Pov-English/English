@@ -112,7 +112,20 @@ function speak(text, rate = 0.95) {
   const voice = new SpeechSynthesisUtterance(text);
   voice.lang = "en-US";
   voice.rate = rate;
+  // Some browsers accept the request but stay silent, so say what to do.
+  const help = setTimeout(() => notice("No sound? Turn up the volume, or open this page in Chrome or Safari."), 2500);
+  voice.onstart = () => clearTimeout(help);
+  voice.onerror = event => {
+    clearTimeout(help);
+    if (!["canceled", "interrupted"].includes(event.error)) notice("Sound did not play. Try Chrome or Safari.");
+  };
   speechSynthesis.speak(voice);
+}
+function notice(text) {
+  document.querySelector(".toast")?.remove();
+  const toast = el("p", text, document.body, "toast");
+  toast.setAttribute("role", "status");
+  setTimeout(() => toast.remove(), 6000);
 }
 function playButtons(text, parent) {
   if (!canSpeak) return el("p", "Your browser cannot play audio. Try another browser.", parent, "wrong");
@@ -191,6 +204,7 @@ views.week = () => {
 
 // Word cards: a word you know comes back after 1, 3, 7, then 14 days.
 let deck = "This week";
+let lastWord = "";
 function deckWords(name) {
   if (name !== "This week") return rows(TOPICS[name]).map(([word, km, meaning, ex]) => ({ word, km, meaning, ex }));
   return WEEK.days.slice(0, nextDay() + 1).flatMap(d => d.words)
@@ -211,7 +225,10 @@ views.words = () => {
 
   if (!due.length) el("p", "All done for this group today. Choose another group. 🎉", s);
   else {
-    const item = due[Math.floor(Math.random() * due.length)];
+    // Do not show the same card twice in a row.
+    const others = due.filter(w => w.word !== lastWord);
+    const pool = others.length ? others : due;
+    const item = pool[Math.floor(Math.random() * pool.length)];
     const flash = el("button", "", s, "flash");
     const front = () => {
       flash.replaceChildren();
@@ -233,6 +250,7 @@ views.words = () => {
       el("button", "🔊 Sentence", s, "action").onclick = () => speak(item.ex, 0.85);
     }
     const answer = known => {
+      lastWord = item.word;
       const box = known ? Math.min(((state.words[item.word] || {}).box || 0) + 1, 4) : 0;
       state.words[item.word] = { box, due: today(gaps[box]) };
       studied(); show("words");
