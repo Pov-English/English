@@ -117,3 +117,15 @@ th { color: #fff; background: color-mix(in srgb, var(--accent) 55%, var(--card))
 .how { padding-left: 22px; color: var(--soft); }
 .banner.picture { margin-bottom: 14px; }
 main > .chip { margin-bottom: 12px; }
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.modes .topic { font-size: .82rem; padding: 12px 4px; }
+.modes .picture { font-size: 2rem; }
+.topic.on { outline: 3px solid #ffe066; }
+.meter { margin-top: 4px; }
+.word { margin: 8px 0; padding: 12px 14px; border-radius: 14px; border-left: 5px solid var(--accent); background: #ffffff0a; }
+.word p { margin: 6px 0; }
+.answer, .bank { display: flex; flex-wrap: wrap; gap: 8px; min-height: 58px; padding: 10px; margin: 10px 0; border-radius: 14px; }
+.answer { border: 2px dashed var(--accent); }
+.piece { padding: 8px 14px; color: #fff; font-weight: 600; background: linear-gradient(120deg, var(--accent), var(--accent2)); }
+.party { position: fixed; inset: 35% 0 auto; z-index: 6; text-align: center; font-size: 2.6rem; pointer-events: none; animation: party 2s ease-out both; }
+@keyframes party { from { opacity: 0; transform: translateY(60px) scale(.5); } 30% { opacity: 1; } to { opacity: 0; transform: translateY(-90px) scale(1.2); } }

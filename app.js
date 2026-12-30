@@ -232,85 +232,13 @@ function deckWords(name) {
 }
 function khmer(text, parent, className = "khmer") { el("p", text, parent, className).lang = "km"; }
 
-views.words = () => {
-  const gaps = [0, 1, 3, 7, 14];
-  const all = deckWords(deck);
-  const due = all.filter(({ word }) => !state.words[word] || state.words[word].due <= today());
-  const s = card("Flash cards 🃏");
-  ["This week", ...Object.keys(TOPICS)].forEach(name => {
-    el("button", name, s, name === deck ? "chip on" : "chip").onclick = () => { deck = name; show("words"); };
-  });
-  const learned = all.filter(({ word }) => (state.words[word] || {}).box > 0).length;
-  el("p", `You know ${learned} of ${all.length} words here. ${due.length} to review today.`, s, "hint");
-
-  if (!due.length) el("p", "All done for this group today. Choose another group. 🎉", s);
-  else {
-    // Do not show the same card twice in a row.
-    const others = due.filter(w => w.word !== lastWord);
-    const pool = others.length ? others : due;
-    const item = pool[Math.floor(Math.random() * pool.length)];
-    const flash = el("button", "", s, "flash");
-    const front = () => {
-      flash.replaceChildren();
-      if (PICTURES[item.word]) el("span", PICTURES[item.word], flash, "picture");
-      el("span", item.word, flash, "bigword");
-      el("span", "Tap to see Khmer", flash, "hint");
-    };
-    const back = () => {
-      flash.replaceChildren();
-      const km = el("span", item.km, flash, "bigword");
-      km.lang = "km";
-      el("span", `${item.word}: ${item.meaning}`, flash);
-      el("span", item.ex, flash, "say");
-    };
-    let turned = false;
-    front();
-    flash.onclick = () => { turned = !turned; turned ? back() : front(); };
-    if (canSpeak) {
-      el("button", "🔊 Word", s, "action").onclick = () => speak(item.word, 0.85);
-      el("button", "🔊 Sentence", s, "action").onclick = () => speak(item.ex, 0.85);
-    }
-    const answer = known => {
-      lastWord = item.word;
-      const box = known ? Math.min(((state.words[item.word] || {}).box || 0) + 1, 4) : 0;
-      state.words[item.word] = { box, due: today(gaps[box]) };
-      studied(); show("words");
-    };
-    el("p", "Did you know it?", s);
-    el("button", "✅ Yes", s, "action").onclick = () => answer(true);
-    el("button", "🔁 Not yet", s, "action").onclick = () => answer(false);
-  }
-
-  const listCard = card("Word list 📚");
-  const search = el("input", "", listCard, "key");
-  search.type = "search";
-  search.placeholder = "Search in English or Khmer";
-  search.setAttribute("aria-label", "Search all words");
-  const list = el("div", "", listCard);
-  const fill = () => {
-    const q = search.value.trim().toLowerCase();
-    const found = q
-      ? ["This week", ...Object.keys(TOPICS)].flatMap(deckWords).filter(w => w.word.toLowerCase().includes(q) || w.km.includes(q))
-      : all;
-    list.replaceChildren();
-    found.forEach(item => {
-      const row = el("div", "", list, "row");
-      el("strong", item.word, row);
-      khmer(item.km, row);
-      el("p", item.ex, row, "hint");
-    });
-    if (!found.length) el("p", "No word found.", list);
-  };
-  search.oninput = fill;
-  fill();
-};
-
 function report() {
   const lines = [`My English report (${today()})`, `Streak: ${streak()} days`];
   WEEK.days.forEach((d, i) => {
     const data = state.days[i] || {};
     lines.push(`Day ${i + 1} ${d.title}: ` + PARTS.map(p => `${p} ${data[p] ? (data[p] === true ? "done" : data[p]) : "-"}`).join(", "));
   });
+  lines.push("Word quiz: " + (Object.entries(state.vocab || {}).map(p => p.join(" ")).join("; ") || "none yet"));
   lines.push("Practice stars: " + (Object.entries(state.practice || {}).map(p => p.join(" ")).join("; ") || "none yet"));
   lines.push("Mistakes: " + (Object.values(state.mistakes).map(m => `${m[0]} (${m[1]})`).join("; ") || "none saved"));
   WEEK.days.forEach((_, i) => { const text = load(`week1:day${i + 1}`); if (text) lines.push(`Writing day ${i + 1}: ${text}`); });
@@ -386,11 +314,13 @@ function show(tab) {
   document.body.dataset.tab = tab;
   // The four skills share the "Practice" button; "Learn more" belongs to Home.
   const skills = ["grammar", "reading", "writing", "listening"];
-  const menu = skills.includes(tab) ? "grammar" : tab === "more" ? "home" : tab;
+  const extra = ["build", "words"];
+  const menu = skills.includes(tab) || tab === "build" ? "grammar" : tab === "more" ? "home" : tab;
   tabs.forEach(button => button.setAttribute("aria-current", button.dataset.tab === menu));
-  if (skills.includes(tab)) {
+  if (skills.includes(tab) || extra.includes(tab)) {
     const bar = el("div", "", app, "switch");
-    skills.forEach(name => { el("button", name, bar, name === tab ? "chip on" : "chip").onclick = () => { location.hash = name; }; });
+    [["grammar", "📘 Grammar"], ["words", "🔤 Vocabulary"], ["reading", "📖 Reading"], ["writing", "✍️ Writing"], ["listening", "🎧 Listening"], ["build", "🧩 Sentences"]]
+      .forEach(([id, name]) => { el("button", name, bar, id === tab ? "chip on" : "chip").onclick = () => { location.hash = id; }; });
   }
   views[tab]();
   if (tab !== lastTab) window.scrollTo(0, 0);

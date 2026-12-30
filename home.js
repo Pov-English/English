@@ -29,7 +29,7 @@ views.home = () => {
 
   s = card("Quick practice ⚡");
   const grid = el("div", "", s, "grid");
-  [["grammar", "📘 Grammar"], ["reading", "📖 Reading"], ["writing", "✍️ Writing"], ["listening", "🎧 Listening"], ["words", "🃏 Flash cards"], ["more", "🔗 Learn more"]]
+  [["grammar", "📘 Grammar"], ["reading", "📖 Reading"], ["writing", "✍️ Writing"], ["listening", "🎧 Listening"], ["words", "🔤 Vocabulary"], ["build", "🧩 Sentences"], ["more", "🔗 Learn more"]]
     .forEach(([tab, name]) => { el("button", name, grid, "tile").onclick = () => { location.hash = tab; }; });
 
   s = card("My badges 🏅");

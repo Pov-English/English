@@ -72,6 +72,7 @@ function practicePage(tab) {
   const award = (right, total) => {
     const count = right === total ? 3 : right > total / 2 ? 2 : 1;
     const before = (stars[item.title] || "").split("★").length - 1;
+    if (count === 3) celebrate();
     if (count > before) stars[item.title] = "★".repeat(count) + "☆".repeat(3 - count);
   };
   const wordList = () => {

@@ -12,7 +12,7 @@ function syncStatus(text) {
 
 function syncData() {
   const data = { updated: new Date().toISOString(), streak: streak(), days: state.days,
-    mistakes: state.mistakes, practice: state.practice, words: state.words, dates: state.dates };
+    mistakes: state.mistakes, practice: state.practice, vocab: state.vocab, words: state.words, dates: state.dates };
   if (load("syncWriting") === "yes") {
     data.writing = {};
     WEEK.days.forEach((_, i) => { const text = load(`week1:day${i + 1}`); if (text) data.writing[i + 1] = text; });
