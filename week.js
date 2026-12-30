@@ -27,7 +27,7 @@ const WEEK = {
   { date: "Thu 31 Dec", title: "Talking about the past",
     grammar: ["Past simple: finished actions. I walked. I went. I saw.",
       "Negatives and questions use did + basic verb: I didn't see. Did you see?"],
-    gq: [["We ___ to the beach last week.","went","goed","go"],["She didn't ___ me.","call","called","calls"],["Where ___ you born?","were","did","was"],["I ___ a great film last night.","saw","seen","see"]],
+    gq: [["We ___ to the beach last week.","went","goed","go"],["She didn't ___ me.","call","called","calls"],["Where ___ you born?","were","did","was"],["I ___ a great film last night.","saw","seen","see"],["We ___ her two days ago.","met","have met","meet"],["I usually ___ up at six o'clock.","wake","walk","wakes"]],
     words: [["last year","the year before this one"],["ago","before now"],["decide","to choose what to do"],["arrive","to get to a place"],["enjoy","to like doing something"],["forget","to not remember"]],
     reading: "Two years ago, Vuthy decided to learn to cook. His first dinner was terrible because he forgot the rice and it burned. He did not stop. He watched videos and practised every Sunday. Last month, twelve friends arrived at his house, and they all enjoyed the food.",
     rq: [["When did Vuthy decide to learn?","Two years ago","Last month","Last Sunday"],["What happened to the first dinner?","The rice burned","Nobody came","He lost the food"],["How many friends came last month?","Twelve","Two","Twenty"]],
