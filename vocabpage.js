@@ -1,6 +1,6 @@
 // Vocabulary (flash cards, word list, quiz) and the sentence builder game.
 const GROUPS = ["This week", ...Object.keys(TOPICS)];
-const GROUP_ICONS = ["📅", "🏃", "👨‍👩‍👧", "🏠", "🍚", "💼", "🗺️", "😊", "✋", "🎨", "🩺", "🌦️", "⏰", "👕"];
+const GROUP_ICONS = ["📅", "🏃", "👨‍👩‍👧", "🏠", "🍚", "💼", "🗺️", "😊", "✋", "🎨", "🩺", "🌦️", "⏰", "👕", "🚀", "💵", "✈️", "💡", "💻"];
 let mode = "cards";
 
 function sound(text, label, parent) {
